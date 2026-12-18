@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ventura Pro - Plataforma Veterinaria</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">VENTURA PRO</div>
+      <div class="brand-subtitle">Gestion Veterinaria</div>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <ul>
+        <li class="active" id="navFincas">
+          <a href="#" onclick="showFincasView()">
+            <span>Fincas</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <p>Ventura Pro v1.0.0</p>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <div class="main-container">
+    
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-title-wrapper" id="headerTitleWrapper">
+        <h1 id="mainTitle">Panel General de Fincas</h1>
+        <p id="mainSubtitle">Monitoreo integral y estadisticas del ganado</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="toggleTheme()" id="themeToggleBtn" title="Cambiar Tema">Modo Claro</button>
+        <button class="btn-primary" id="btnAccionPrincipal" onclick="openFincaModal()">
+          Registrar Finca
+        </button>
+        <div class="user-badge">
+          <span class="user-name">Dr. Veterinario</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Body -->
+    <main class="content-body" id="contentBody">
+      
+      <!-- Vista Fincas -->
+      <div id="fincasView">
+        <div class="section-intro">
+          <h2>Fincas Registradas</h2>
+          <p>Resumen operativo e indicadores clave por propiedad</p>
+        </div>
+
+        <div class="fincas-grid scrollable-container" id="fincasGrid">
+          <!-- Las fincas se cargaran dinamicamente -->
+        </div>
+      </div>
+
+      <!-- Vista Detalle de Finca y Animales (Oculta por defecto) -->
+      <div id="fincaDetailView" style="display: none;">
+        <div class="detail-nav-bar">
+          <button class="btn-secondary" onclick="showFincasView()">Volver a Fincas</button>
+          <div class="finca-detail-info">
+            <h2 id="detailFincaName">Nombre Finca</h2>
+            <span id="detailFincaLocation">Ubicacion</span>
+          </div>
+          <div class="detail-actions">
+            <button class="btn-primary" onclick="openAnimalModal()">Registrar Animal</button>
+            <button class="btn-secondary" onclick="openEditFincaModal()">Editar Finca</button>
+            <button class="btn-danger" onclick="confirmDeleteFinca()">Eliminar Finca</button>
+          </div>
+        </div>
+
+        <div class="section-intro" style="margin-top: 24px;">
+          <h2>Inventario de Ganado</h2>
+          <p>Listado de animales registrados en esta finca</p>
+        </div>
+
+        <div class="animals-list-container scrollable-container" id="animalsListContainer">
+          <!-- Animales detallados desplegables -->
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Modal Finca (Crear / Editar) -->
+  <div class="modal-overlay" id="fincaModal" style="display: none;">
+    <div class="modal-card">
+      <h3 id="fincaModalTitle">Registrar Nueva Finca</h3>
+      <form id="fincaForm" onsubmit="handleFincaSubmit(event)">
+        <input type="hidden" id="fincaEditId">
+        <div class="form-group">
+          <label for="fincaNameInput">Nombre de la Finca</label>
+          <input type="text" id="fincaNameInput" required placeholder="Ej. Hato San Jose">
+        </div>
+        <div class="form-group">
+          <label for="fincaLocationInput">Ubicacion</label>
+          <input type="text" id="fincaLocationInput" placeholder="Ej. Sector El Llano">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeFincaModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Animal (Crear) -->
+  <div class="modal-overlay" id="animalModal" style="display: none;">
+    <div class="modal-card">
+      <h3>Registrar Nuevo Animal</h3>
+      <form id="animalForm" onsubmit="handleAnimalSubmit(event)">
+        <div class="form-group">
+          <label for="animalCodeInput">Codigo / Identificacion</label>
+          <input type="text" id="animalCodeInput" required placeholder="Ej. BOV-001">
+        </div>
+        <div class="form-group">
+          <label for="animalWeightInput">Peso (kg)</label>
+          <input type="number" step="0.1" id="animalWeightInput" required placeholder="Ej. 420.5">
+        </div>
+        <div class="form-group">
+          <label for="animalBornInput">Fecha de Nacimiento</label>
+          <input type="date" id="animalBornInput" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeAnimalModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Animal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentFincas = [];
+    let activeFincaId = null;
+    let expandedAnimals = new Set();
+    let currentAnimals = [];
+
+    async function loadFincas() {
+      try {
+        currentFincas = await window.electronAPI.getFincas();
+        const grid = document.getElementById('fincasGrid');
+        
+        if (!currentFincas || currentFincas.length === 0) {
+          grid.innerHTML = '<p style="color: var(--text-secondary); grid-column: span 3; text-align: center; padding: 40px; font-weight: 600;">No hay fincas registradas en la base de datos.</p>';
+          return;
+        }
+
+        grid.innerHTML = currentFincas.map((finca, index) => `
+          <div class="finca-card cascade-in" style="animation-delay: ${index * 0.08}s">
+            <div class="card-header">
+              <div class="finca-title-group">
+                <h3>${finca.name}</h3>
+                <span class="finca-location">${finca.location || 'Ubicacion no especificada'}</span>
+              </div>
+              <span class="status-badge">${finca.status || 'Activa'}</span>
+            </div>
+            <div class="card-body">
+              <div class="stat-item">
+                <span class="stat-label">Cantidad de Reses</span>
+                <div class="stat-value highlight">${finca.total_reses || 0}</div>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Peso Promedio</span>
+                <div class="stat-value">${finca.peso_promedio}</div>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Crecimiento Prom.</span>
+                <div class="stat-value">${finca.crecimiento_prom}</div>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Porcentaje Natalidad</span>
+                <div class="stat-value highlight">${finca.natalidad}</div>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Edad Promedio</span>
+                <div class="stat-value">${finca.edad_promedio}</div>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Porcentaje Vacunacion</span>
+                <div class="stat-value highlight">${finca.vacunacion}</div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button class="btn-details" onclick="openFincaDetails(${finca.id})">Ver Animales</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error al cargar fincas:', err);
+      }
+    }
+
+    function showFincasView() {
+      activeFincaId = null;
+      document.getElementById('fincaDetailView').style.display = 'none';
+      document.getElementById('fincasView').style.display = 'block';
+      document.getElementById('mainTitle').innerText = 'Panel General de Fincas';
+      document.getElementById('mainSubtitle').innerText = 'Monitoreo integral y estadisticas del ganado';
+      
+      const btn = document.getElementById('btnAccionPrincipal');
+      btn.innerText = 'Registrar Finca';
+      btn.setAttribute('onclick', 'openFincaModal()');
+      
+      loadFincas();
+    }
+
+    async function openFincaDetails(fincaId) {
+      activeFincaId = fincaId;
+      const finca = currentFincas.find(f => f.id === fincaId);
+      if (!finca) return;
+
+      document.getElementById('fincasView').style.display = 'none';
+      document.getElementById('fincaDetailView').style.display = 'block';
+      
+      document.getElementById('detailFincaName').innerText = finca.name;
+      document.getElementById('detailFincaLocation').innerText = finca.location || 'Ubicacion no especificada';
+      
+      document.getElementById('mainTitle').innerText = 'Control de Ganado';
+      document.getElementById('mainSubtitle').innerText = 'Gestion especifica por finca';
+
+      const btn = document.getElementById('btnAccionPrincipal');
+      btn.innerText = 'Registrar Animal';
+      btn.setAttribute('onclick', 'openAnimalModal()');
+
+      await loadAnimals(fincaId);
+    }
+
+    async function loadAnimals(fincaId) {
+      try {
+        currentAnimals = await window.electronAPI.getAnimals(fincaId);
+        const container = document.getElementById('animalsListContainer');
+
+        if (!currentAnimals || currentAnimals.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 40px; font-weight: 600;">No hay animales registrados en esta finca.</p>';
+          return;
+        }
+
+        container.innerHTML = currentAnimals.map(animal => {
+          const isExpanded = expandedAnimals.has(animal.id);
+          return `
+            <div class="animal-card ${isExpanded ? 'expanded' : ''}" data-animal-id="${animal.id}" tabindex="0" onkeydown="handleAnimalKeydown(event, ${animal.id})">
+              <div class="animal-summary-bar">
+                <div class="animal-info-col">
+                  <span class="animal-label-sm">Codigo</span>
+                  <span class="animal-code"><strong>${animal.code}</strong></span>
+                </div>
+                <div class="animal-info-col">
+                  <span class="animal-label-sm">Peso Actual</span>
+                  <span class="animal-weight">${animal.weight} kg</span>
+                </div>
+                <div class="animal-info-col">
+                  <span class="animal-label-sm">Nacimiento</span>
+                  <span>${animal.born_date}</span>
+                </div>
+                <div class="animal-info-col">
+                  <span class="animal-label-sm">Vacunado</span>
+                  <span class="badge-vaccine">${animal.vaccinated}</span>
+                </div>
+                <div class="animal-actions-col">
+                  <button class="btn-secondary btn-deploy" onclick="toggleAnimalCard(${animal.id})">
+                    ${isExpanded ? 'Ocultar' : 'Desplegar'}
+                  </button>
+                  <button class="btn-danger-sm" onclick="deleteAnimal(${animal.id})">Eliminar</button>
+                </div>
+              </div>
+
+              <div class="animal-detail-panel" id="animal-detail-${animal.id}">
+                <div class="weight-history-section">
+                  <h4>Historial de Pesajes</h4>
+                  <div class="history-list scrollable-container">
+                    ${animal.history && animal.history.length > 0 ? animal.history.map(h => `
+                      <div class="history-item">
+                        <span class="history-date">${h.recorded_date}</span>
+                        <span class="history-weight"><strong>${h.weight} kg</strong></span>
+                        <span class="history-diff ${h.diffType}">${h.diffText}</span>
+                      </div>
+                    `).join('') : '<p style="color: var(--text-secondary); font-size: 0.85rem;">Sin registros de pesaje.</p>'}
+                  </div>
+                  
+                  <form class="add-weight-form" onsubmit="handleWeightSubmit(event, ${animal.id})">
+                    <h5>Añadir Nuevo Pesaje</h5>
+                    <div class="weight-form-inputs">
+                      <input type="number" step="0.1" id="weight-input-${animal.id}" required placeholder="Peso (kg)">
+                      <input type="date" id="date-input-${animal.id}" required value="${new Date().toISOString().split('T')[0]}">
+                      <button type="submit" class="btn-primary">Guardar</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="animal-stats-section">
+                  <h4>Estadísticas de Evolución</h4>
+                  <div class="stat-box">
+                    <span class="stat-label">Peso Promedio Ganado</span>
+                    <div class="stat-value highlight">${animal.stats.avgGain}</div>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Peso Total Ganado</span>
+                    <div class="stat-value highlight">${animal.stats.totalGain}</div>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Ganancia Diaria Promedio</span>
+                    <div class="stat-value">${animal.stats.avgDailyGain}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Error al cargar animales:', err);
+      }
+    }
+
+    function toggleAnimalCard(animalId) {
+      if (expandedAnimals.has(animalId)) {
+        expandedAnimals.delete(animalId);
+      } else {
+        expandedAnimals.add(animalId);
+      }
+      
+      const cardEl = document.querySelector(`.animal-card[data-animal-id="${animalId}"]`);
+      if (cardEl) {
+        const isNowExpanded = expandedAnimals.has(animalId);
+        cardEl.classList.toggle('expanded', isNowExpanded);
+        const panelEl = document.getElementById(`animal-detail-${animalId}`);
+        if (panelEl) {
+          panelEl.style.display = isNowExpanded ? 'grid' : 'none';
+        }
+        const btn = cardEl.querySelector('.btn-deploy');
+        if (btn) {
+          btn.innerText = isNowExpanded ? 'Ocultar' : 'Desplegar';
+        }
+      } else {
+        loadAnimals(activeFincaId);
+      }
+    }
+
+    async function handleWeightSubmit(event, animalId) {
+      event.preventDefault();
+      const weightInput = document.getElementById(`weight-input-${animalId}`);
+      const dateInput = document.getElementById(`date-input-${animalId}`);
+      const weight = parseFloat(weightInput.value);
+      const recorded_date = dateInput.value;
+
+      try {
+        await window.electronAPI.addWeightRecord({
+          animal_id: animalId,
+          weight,
+          recorded_date
+        });
+        await loadAnimals(activeFincaId);
+        await loadFincas();
+      } catch (err) {
+        console.error('Error al añadir registro de peso:', err);
+      }
+    }
+
+    function handleAnimalKeydown(event, animalId) {
+      const cards = Array.from(document.querySelectorAll('.animal-card'));
+      const currentIndex = cards.findIndex(c => parseInt(c.dataset.animalId) === animalId);
+      
+      if (event.key === 'ArrowDown' || event.key === 'Enter') {
+        event.preventDefault();
+        if (currentIndex < cards.length - 1) {
+          cards[currentIndex + 1].focus();
+        }
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (currentIndex > 0) {
+          cards[currentIndex - 1].focus();
+        }
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        toggleAnimalCard(animalId);
+      }
+    }
+
+    function openFincaModal() {
+      document.getElementById('fincaEditId').value = '';
+      document.getElementById('fincaModalTitle').innerText = 'Registrar Nueva Finca';
+      document.getElementById('fincaNameInput').value = '';
+      document.getElementById('fincaLocationInput').value = '';
+      document.getElementById('fincaModal').style.display = 'flex';
+    }
+
+    function openEditFincaModal() {
+      const finca = currentFincas.find(f => f.id === activeFincaId);
+      if (!finca) return;
+      document.getElementById('fincaEditId').value = finca.id;
+      document.getElementById('fincaModalTitle').innerText = 'Editar Finca';
+      document.getElementById('fincaNameInput').value = finca.name;
+      document.getElementById('fincaLocationInput').value = finca.location || '';
+      document.getElementById('fincaModal').style.display = 'flex';
+    }
+
+    function closeFincaModal() {
+      document.getElementById('fincaModal').style.display = 'none';
+    }
+
+    async function handleFincaSubmit(event) {
+      event.preventDefault();
+      const id = document.getElementById('fincaEditId').value;
+      const name = document.getElementById('fincaNameInput').value;
+      const location = document.getElementById('fincaLocationInput').value;
+
+      try {
+        if (id) {
+          await window.electronAPI.updateFinca({ id: parseInt(id), name, location });
+        } else {
+          await window.electronAPI.createFinca({ name, location });
+        }
+        closeFincaModal();
+        if (activeFincaId) {
+          // Update header info if editing current
+          await loadFincas();
+          const updated = currentFincas.find(f => f.id === activeFincaId);
+          if (updated) {
+            document.getElementById('detailFincaName').innerText = updated.name;
+            document.getElementById('detailFincaLocation').innerText = updated.location || 'Ubicacion no especificada';
+          }
+        } else {
+          loadFincas();
+        }
+      } catch (err) {
+        console.error('Error al guardar finca:', err);
+      }
+    }
+
+    async function confirmDeleteFinca() {
+      if (confirm('¿Esta seguro de eliminar esta finca y todo su ganado asociado?')) {
+        try {
+          await window.electronAPI.deleteFinca(activeFincaId);
+          showFincasView();
+        } catch (err) {
+          console.error('Error al eliminar finca:', err);
+        }
+      }
+    }
+
+    function openAnimalModal() {
+      document.getElementById('animalCodeInput').value = '';
+      document.getElementById('animalWeightInput').value = '';
+      document.getElementById('animalBornInput').value = '';
+      document.getElementById('animalModal').style.display = 'flex';
+    }
+
+    function closeAnimalModal() {
+      document.getElementById('animalModal').style.display = 'none';
+    }
+
+    async function handleAnimalSubmit(event) {
+      event.preventDefault();
+      const code = document.getElementById('animalCodeInput').value;
+      const weight = parseFloat(document.getElementById('animalWeightInput').value);
+      const born_date = document.getElementById('animalBornInput').value;
+
+      try {
+        await window.electronAPI.createAnimal({
+          property_id: activeFincaId,
+          code,
+          weight,
+          born_date
+        });
+        closeAnimalModal();
+        loadAnimals(activeFincaId);
+        loadFincas(); // Refresh stats
+      } catch (err) {
+        console.error('Error al registrar animal:', err);
+      }
+    }
+
+    async function deleteAnimal(animalId) {
+      if (confirm('¿Esta seguro de eliminar este animal?')) {
+        try {
+          await window.electronAPI.deleteAnimal(animalId);
+          loadAnimals(activeFincaId);
+          loadFincas();
+        } catch (err) {
+          console.error('Error al eliminar animal:', err);
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeToggleBtn');
+      if (html.getAttribute('data-theme') === 'light') {
+        html.removeAttribute('data-theme');
+        btn.innerText = 'Modo Claro';
+      } else {
+        html.setAttribute('data-theme', 'light');
+        btn.innerText = 'Modo Oscuro';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadFincas);
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+
+# Electron Forge build outputs
+.vite/
+out/
+dist/
+make/
+
+# Local database files
+ganaderia.db
+desktop_app/ganaderia.db
+
+# Environment variables & secrets
+.env
+
+# OS metadata
+.DS_Store
+Thumbs.db
