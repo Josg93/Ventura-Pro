@@ -20,6 +20,7 @@ y para el modo claro la paleta:
 4 #099C3B
 5 #849C09
 
+NO UTILICES EMOJIS EN NINGUNA PARTE, A MENOS QUE SE TE ESPECIFIQUE LO CONTRARIO 
 
 Usando siempre la siguiente proporcion para todo el proyecto:
 Modo Oscuro:
