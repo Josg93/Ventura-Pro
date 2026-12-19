@@ -21,12 +21,14 @@ y para el modo claro la paleta:
 5 #849C09
 
 
+Usando siempre la siguiente proporcion para todo el proyecto:
+Modo Oscuro:
+El en modo oscuro siempre es fondo con degarado lineal de #166916 a #293329 a 135 grados
+Superficies y estructura:Tarjetas de animales, tablas de registros, menús laterales, barras superiores y bordes divisores. de color: #293329
+Acento de marca (Interacción)	Solo las acciones principales que el usuario debe presionar, pestañas activas e íconos seleccionados color:#019C02.
+letras de color blanco o gris claro.
 
-usando siempre la siguiente proporcion:
-60% el color principal 1
-30%	Color secundario (Superficies y estructura) Tarjetas de animales, tablas de registros, menús laterales, barras superiores y bordes divisores. También incluye el gris oscuro del texto principal.
-8%	Acento de marca (Interacción)	Solo las acciones principales que el usuario debe presionar, pestañas activas e íconos seleccionados.
-2%	Colores semánticos (Alertas clínicas)	Etiquetas (badges) pequeñas de estado sanitario, dosis pendientes o alertas críticas. Nunca en fondos grandes.
+
 
 
 

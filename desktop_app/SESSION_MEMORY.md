@@ -1,14 +1,20 @@
 # Session Memory - Ventura Pro (Veterinary Desktop Application)
 
 ## Resumen del Progreso Actual
-En esta sesión se configuró el repositorio, se establecieron las directrices en `AGENTS.md`, se leyeron las especificaciones y la constitución del proyecto, y se desarrolló con éxito la **Task 1** (Interfaz de la página principal y módulo de fincas con datos placeholder).
+En esta sesión se han completado y validado las siguientes correcciones e implementaciones clave:
+1. **Corrección de Restricción ID en Animal:** Se solucionó el error `NOT NULL constraint failed: Animal.id` implementando una recuperación robusta basada en el valor máximo incremental (`MAX(id) + 1`).
+2. **Corrección de Error en Consulta:** Se solucionó el `ReferenceError: property_id is not defined` dentro de `getAnimalsByProperty` en `src/database.js`.
+3. **Seeding de Base de Datos:** Se inicializó y pobló la base de datos local SQLite con 3 propiedades (Fincas) y registros de ganado con su historial de peso inicial.
+4. **Optimización de Interfaz y Layout:** Se corrigieron los problemas de desbordamiento y cascada en las tarjetas de animales (`overflow: visible`, `height: auto`, alternancia dinámica en el DOM).
+5. **Estabilidad en Linux:** Se deshabilitó la aceleración por hardware (`app.disableHardwareAcceleration()`) en `src/index.js` para prevenir errores de inicialización EGL/OpenGL ES en entornos Linux.
+6. **Sistema de Temas (Modo Oscuro / Modo Claro):** Se implementaron con precisión los tokens de color especificados en la constitución (`mission.md`) tanto para modo oscuro como para modo claro, incorporando un botón alternador de tema interactivo.
 
 ---
 
 ## 1. Stack Tecnológico & Arquitectura
 - **Framework:** Electron & Electron Forge (`@electron-forge/cli`).
 - **Entorno:** Node.js.
-- **Base de Datos (Planeada):** `better-sqlite3` (para almacenamiento local en disco sin dependencia de internet).
+- **Base de Datos:** `better-sqlite3` (almacenamiento local SQLite con soporte nativo empaquetado).
 - **Procesos:** 
   - Proceso principal: `src/index.js`
   - Preload: `src/preload.js`
@@ -16,37 +22,18 @@ En esta sesión se configuró el repositorio, se establecieron las directrices e
 
 ---
 
-## 2. Paleta Monocromática (Definida en la Constitución)
-Se ha aplicado estrictamente la paleta de colores oficial en la interfaz:
-- `#019C02`: Acentos, botones principales, indicadores de estado y elementos destacados de la marca **Ventura Pro**.
-- `#166916`: Bordes principales, elementos activos secundarios.
-- `#163616`: Fondo de la barra lateral (sidebar) y header superior.
-- `#1F331F`: Fondo de las tarjetas (`cards`) de fincas y contenedores secundarios.
-- `#212921`: Fondo general de la aplicación (`body`).
+## 2. Paleta Monocromática (Constitución Actualizada)
+- **Modo Oscuro:**
+  - `#019C02`: Acentos y botones principales.
+  - `#166916`: Bordes y elementos activos.
+  - `#163616`: Menús laterales y cabeceras.
+  - `#1F331F`: Tarjetas y contenedores.
+  - `#293329` / `#212921`: Fondo general.
+- **Modo Claro:**
+  - `#099C09`, `#479C09`, `#099C3B`, `#849C09`, `#F8F9F6`.
 
 ---
 
-## 3. Implementación de la Task 1 (Pantalla Principal)
-- **Barra Lateral (Sidebar):** Ocupa 1/4 de la pantalla a la izquierda, con la identidad de **Ventura Pro** y opciones de navegación (*Fincas*, *Ganado*, *Evolución y Pesos*, *Vacunación*, *Usuarios*, *Configuración*).
-- **Header Superior:** Título del panel general ("Panel General de Fincas"), botón de acción "+ Registrar Finca" y perfil de usuario veterinario.
-- **Grid de Fincas (Cards en cascada):** Tarjetas interactivas con datos placeholder que muestran métricas clave:
-  - Nombre de la finca y ubicación.
-  - Cantidad de reses.
-  - Peso promedio y crecimiento diario de peso.
-  - Porcentaje de natalidad.
-  - Edad promedio.
-  - Porcentaje de vacunación.
-
----
-
-## 4. Comandos Clave del Proyecto
-- **Desarrollo:** `npm start` (`electron-forge start`)
-- **Empaquetado:** `npm run package` (`electron-forge package`)
-- **Construcción de Instaladores:** `npm run make` (`electron-forge make`)
-
----
-
-## 5. Próximos Pasos (Para Sesiones Futuras)
-1. Implementar la conexión con la base de datos local SQLite (`better-sqlite3`) para reemplazar los datos placeholder por registros dinámicos reales.
-2. Desarrollar las vistas de detalle de cada finca y la gestión individual de ganado (evolución de pesos, edades, traslados de finca).
-3. Añadir formularios funcionales para el registro y edición de nuevas fincas y animales.
+## 3. Próximos Pasos Recomendados
+1. Ampliar los módulos de reportes clínicos y vacunación masiva.
+2. Añadir validaciones de formularios adicionales para el ingreso de pesajes históricos.

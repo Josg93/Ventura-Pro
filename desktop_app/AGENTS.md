@@ -13,6 +13,7 @@
   - Build distributables: `npm run make`
 - **Key Quirks / Gotchas:**
   - Uses `better-sqlite3` for local database storage; native bindings require correct architecture / Electron rebuild via Electron Forge (`auto-unpack-natives` plugin enabled in `forge.config.js`).
+  - Hardware acceleration disabled (`app.disableHardwareAcceleration()`) in `src/index.js` to fix Linux EGL/OpenGL ES ANGLE initialization errors.
   - No automated linter or test suite configured currently (`npm run lint` is a placeholder echo).
 
 - **What NOT to do**
