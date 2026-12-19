@@ -34,6 +34,11 @@ En esta sesión se han completado y validado las siguientes correcciones e imple
 
 ---
 
-## 3. Próximos Pasos Recomendados
+## 3. Verificación de Iconos SVG (19 dic 2026)
+- Se revisaron las rutas de los iconos en `src/index.html`: `../assets/mas.svg`, `show.svg`, `lapiz.svg` y `eliminar.svg` resuelven correctamente desde `src/` hacia `assets/`.
+- Se verificaron las reglas CSS de `.btn-icon-action`, `.btn-icon`, `.btn-icon-secondary`, `.btn-icon-danger` y `.btn-icon-danger-sm`: `display: inline-flex`, `flex: 0 0 auto`, `padding: 6px` y dimensiones fijas de imagen `22px x 22px` con `min-width`/`min-height` y `object-fit: contain`. El contenedor de acciones no se colapsa.
+- Los iconos SVG se muestran correctamente y la interfaz funciona con normalidad.
+
+## 4. Próximos Pasos Recomendados
 1. Ampliar los módulos de reportes clínicos y vacunación masiva.
 2. Añadir validaciones de formularios adicionales para el ingreso de pesajes históricos.

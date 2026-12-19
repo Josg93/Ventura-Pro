@@ -1,10 +1,7 @@
 #Mission:
 construir aplicacion veterinaria para gestionar grandes cantidades de  ganado, registrar su evolucion, pesos, edades cambios de peso, cambios de finca, origen, porcentaje de natalidad, cantidad de reces, etc.
 
-#para quien construimos:
-Veterinarios, dueños de fincas , obreros, que quieran ver en datos como se gestiona su finca y particularmente para los veterinarios llevar un monitoreo del estado general e individual de cada animal.
-
-#estetica y colores
+#estetica y colores (REGLA ESTRICTA: El diseño, paleta, colores y estilos CSS NUNCA cambian a menos que el usuario lo indique explícitamente y pida confirmación previa)
 paleta monocromatica con los colores principales para el modo oscuro
 1 #293329
 2 #166916

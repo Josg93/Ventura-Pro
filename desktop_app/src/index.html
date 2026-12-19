@@ -10,9 +10,8 @@
     <!-- ================= SIDEBAR ================= -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <div>
+        <div class="sidebar-brand">
           <div class="brand-title">VENTURA PRO</div>
-          <div class="brand-subtitle">Gestion Veterinaria</div>
         </div>
         <button
           class="sidebar-toggle-btn"
@@ -52,13 +51,19 @@
 
     <!-- ================= MAIN CONTAINER ================= -->
     <div class="main-container">
-      <!-- Header Superior Eliminado -->
-
       <!-- Content Body -->
       <main class="content-body" id="contentBody">
         <!-- Banner de Seccion Integrado -->
         <div class="content-header-banner" id="headerTitleWrapper">
-          <div style="display: flex; align-items: center; gap: 16px; width: 100%; justify-content: space-between;">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              width: 100%;
+              justify-content: space-between;
+            "
+          >
             <div>
               <h1 id="mainTitle">Panel General de Fincas</h1>
               <p id="mainSubtitle">
@@ -67,11 +72,12 @@
             </div>
             <div id="headerDynamicActions">
               <button
-                class="btn-primary"
+                class="btn-icon-action"
                 id="btnAccionPrincipal"
                 onclick="openFincaModal()"
+                title="Registrar Finca"
               >
-                Registrar Finca
+                <img src="../assets/mas.svg" alt="Registrar Finca" />
               </button>
             </div>
           </div>
@@ -230,7 +236,9 @@
               </div>
             </div>
             <div class="card-footer">
-              <button class="btn-details" onclick="openFincaDetails(${finca.id})">Ver Animales</button>
+              <button class="btn-icon" onclick="openFincaDetails(${finca.id})" title="Ver Animales">
+                <img src="../assets/show.svg" alt="Ver" />
+              </button>
             </div>
           </div>
         `
@@ -253,11 +261,12 @@
         const dynamicActions = document.getElementById("headerDynamicActions");
         dynamicActions.innerHTML = `
           <button
-            class="btn-primary"
+            class="btn-icon-action"
             id="btnAccionPrincipal"
             onclick="openFincaModal()"
+            title="Registrar Finca"
           >
-            Registrar Finca
+            <img src="../assets/mas.svg" alt="Registrar Finca" />
           </button>
         `;
 
@@ -280,9 +289,15 @@
         dynamicActions.innerHTML = `
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <button class="btn-secondary" onclick="showFincasView()">Volver a Fincas</button>
-            <button class="btn-primary" onclick="openAnimalModal()">Registrar Animal</button>
-            <button class="btn-secondary" onclick="openEditFincaModal()">Editar Finca</button>
-            <button class="btn-danger" onclick="confirmDeleteFinca()">Eliminar Finca</button>
+            <button class="btn-icon-action" onclick="openAnimalModal()" title="Registrar Animal">
+              <img src="../assets/mas.svg" alt="Registrar Animal" />
+            </button>
+            <button class="btn-icon-action" onclick="openEditFincaModal()" title="Editar Finca">
+              <img src="../assets/lapiz.svg" alt="Editar Finca" />
+            </button>
+            <button class="btn-icon-danger" onclick="confirmDeleteFinca()" title="Eliminar Finca">
+              <img src="../assets/eliminar.svg" alt="Eliminar Finca" />
+            </button>
           </div>
         `;
 
@@ -316,17 +331,19 @@
                 </div>
                 <div class="animal-info-col">
                   <span class="animal-label-sm">Nacimiento</span>
-                  <span>${animal.born_date}</span>
+                  <span class="born-date">${animal.born_date}</span>
                 </div>
                 <div class="animal-info-col">
                   <span class="animal-label-sm">Vacunado</span>
                   <span class="badge-vaccine">${animal.vaccinated}</span>
                 </div>
                 <div class="animal-actions-col">
-                  <button class="btn-secondary btn-deploy" onclick="toggleAnimalCard(${animal.id})">
-                    ${isExpanded ? "Ocultar" : "Desplegar"}
+                  <button class="btn-icon-secondary btn-deploy" onclick="toggleAnimalCard(${animal.id})" title="${isExpanded ? "Ocultar" : "Desplegar"}">
+                    <img src="../assets/show.svg" alt="Desplegar" />
                   </button>
-                  <button class="btn-danger-sm" onclick="deleteAnimal(${animal.id})">Eliminar</button>
+                  <button class="btn-icon-danger-sm" onclick="deleteAnimal(${animal.id})" title="Eliminar Animal">
+                    <img src="../assets/eliminar.svg" alt="Eliminar" />
+                  </button>
                 </div>
               </div>
 
@@ -373,7 +390,7 @@
                   </div>
                   <div class="stat-box">
                     <span class="stat-label">Ganancia Diaria Promedio</span>
-                    <div class="stat-value">${animal.stats.avgDailyGain}</div>
+                    <div class="stat-value ${animal.history.diffType}">${animal.stats.avgDailyGain}</div>
                   </div>
                 </div>
               </div>
@@ -405,7 +422,8 @@
           }
           const btn = cardEl.querySelector(".btn-deploy");
           if (btn) {
-            btn.innerText = isNowExpanded ? "Ocultar" : "Desplegar";
+            btn.innerHTML = `<img src="../assets/show.svg" alt="Desplegar" />`;
+            btn.title = isNowExpanded ? "Ocultar" : "Desplegar";
           }
         } else {
           loadAnimals(activeFincaId);

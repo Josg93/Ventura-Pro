@@ -4,8 +4,9 @@
   --color-1-acento: #019c02;
   --color-2-activo: #166916;
   --color-3-menus: #163616;
-  --color-4-tarjetas: #1f331f3f;
+  --color-4-tarjetas: #1f331f56;
   --color-5-fondo: #29332988;
+  --color-6-headers-cards: rgba(0, 0, 0, 0.1);
 
   --text-primary: #ffffff;
   --text-secondary: #a3c1a3;
@@ -20,12 +21,14 @@
   --color-2-activo: #479c09;
   --color-3-menus: #099c3b;
   --color-4-tarjetas: #849c09;
-  --color-5-fondo: #f8f9f6;
+  --color-5-fondo: #d6ffd6;
+  --color-6-headers-cards: rgba(0, 0, 0, 0.1);
 
   --text-primary: #1a2e1a;
   --text-secondary: #2c4a2c;
   --text-muted: #3d613d;
   --border-color: #c2d0c2;
+
   --shadow: 0 4px 12px rgba(9, 156, 109, 0.15);
 }
 
@@ -52,7 +55,22 @@ body {
 .sidebar {
   width: 280px;
   min-width: 280px;
-  background-color: var(--color-5-fondo);
+  /*background-color: var(--color-6-headers-cards);*/
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      rgba(0, 0, 0, 0.06) 2px,
+      transparent 4px
+    ),
+    linear-gradient(
+      135deg,
+      #202225 0%,
+      #202225 0%,
+      var(--color-5-fondo),
+      var(--color-5-fondo) /*#8b93a1 100%*/
+    );
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border-color);
@@ -66,31 +84,20 @@ body {
 }
 
 .sidebar.collapsed {
-  width: 30px;
-  min-width: 30px;
+  width: 48px;
+  min-width: 48px;
 }
 
-.sidebar.collapsed .brand-subtitle,
-.sidebar.collapsed .sidebar-nav span,
-.sidebar.collapsed .sidebar-footer,
-.sidebar.collapsed .sidebar-theme-text,
-.sidebar.collapsed .sidebar-header h2 {
+.sidebar.collapsed .sidebar-brand,
+.sidebar.collapsed .sidebar-nav,
+.sidebar.collapsed .sidebar-bottom-actions,
+.sidebar.collapsed .sidebar-footer {
   display: none;
 }
 
 .sidebar.collapsed .sidebar-header {
-  padding: 20px 12px;
-  text-align: center;
-}
-
-.sidebar.collapsed .sidebar-nav li a {
+  padding: 12px 8px;
   justify-content: center;
-  padding: 16px;
-}
-
-.sidebar.collapsed .sidebar-theme-btn {
-  justify-content: center;
-  padding: 12px;
 }
 
 .sidebar-header {
@@ -221,7 +228,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 24px 32px;
-  /*background-color: var(--color-3-menus);*/
+  background-color: var(--color-5-fondo);
   margin-bottom: 20px;
   margin-top: 20px;
   border-radius: 10px;
@@ -260,7 +267,7 @@ body {
   align-items: center;
   gap: 8px;
   transition:
-    background-color 0.2s,
+    background-color 1s,
     transform 0.1s;
   box-shadow: 0 2px 6px rgba(1, 156, 2, 0.3);
 }
@@ -334,7 +341,58 @@ body {
   color: var(--text-secondary);
 }
 
-/* Content Body */
+/* Botones basados puramente en iconos SVG segun requerimiento */
+.btn-icon-action,
+.btn-icon,
+.btn-icon-secondary,
+.btn-icon-danger,
+.btn-icon-danger-sm {
+  background: transparent;
+  flex: 0 0 auto;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition:
+    background 0.2s,
+    transform 0.1s;
+}
+
+.btn-icon-action img,
+.btn-icon img,
+.btn-icon-secondary img,
+.btn-icon-danger img,
+.btn-icon-danger-sm img {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  object-fit: contain;
+  filter: invert(1) brightness(1.2);
+  display: block;
+}
+
+.btn-icon-danger img,
+.btn-icon-danger-sm img {
+  filter: invert(36%) sepia(85%) saturate(748%) hue-rotate(330deg)
+    brightness(90%) contrast(90%);
+}
+
+.btn-icon-action:hover,
+.btn-icon:hover,
+.btn-icon-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  transform: scale(1.05);
+}
+
+.btn-icon-danger:hover,
+.btn-icon-danger-sm:hover {
+  background-color: rgba(169, 29, 29, 0.3);
+  transform: scale(1.05);
+}
 .content-body {
   flex: 1;
   padding: 32px;
@@ -358,8 +416,8 @@ body {
 }
 
 .section-intro p {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
+  font-size: 1rem;
+  color: var(--text-primary);
   margin-top: 4px;
 }
 
@@ -388,7 +446,7 @@ body {
 
 /* Finca Card */
 .finca-card {
-  background-color: var(--color-4-tarjetas);
+  background-color: var(--color-5-fondo);
   border-radius: 12px;
   box-shadow: var(--shadow);
   transition:
@@ -406,7 +464,7 @@ body {
 
 .card-header {
   padding: 20px;
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: var(--color-6-headers-cards);
   display: flex;
   justify-content: space-between;
   border-bottom: 1px solid var(--border-color);
@@ -447,6 +505,8 @@ body {
 }
 
 .stat-item {
+  text-align: center;
+
   background-color: rgba(0, 0, 0, 0.2);
   padding: 12px;
   border-radius: 8px;
@@ -454,26 +514,36 @@ body {
 }
 
 .stat-label {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
+  font-size: 1rem;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .stat-value {
-  font-size: 1.1rem;
+  text-align: center;
+  font-size: 2rem;
   font-weight: 700;
   color: var(--text-primary);
   margin-top: 4px;
+  padding: 10px;
 }
 
 .stat-value.highlight {
-  color: var(--color-1-acento);
+  color: var(--text-primary);
+}
+.stat-value.loss {
+  color: #ff6b6b;
+  font-weight: 600;
+}
+.stat-value.gain {
+  color: #019c02;
+  font-weight: 600;
 }
 
 .card-footer {
   padding: 14px 20px;
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: var(--color-6-headers-cards);
   border-top: 1px solid var(--border-color);
   display: flex;
   justify-content: flex-end;
@@ -593,7 +663,7 @@ body {
 .form-group label {
   display: block;
   font-size: 0.85rem;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   margin-bottom: 6px;
 }
 
@@ -628,7 +698,7 @@ body {
 }
 
 .animal-card {
-  background-color: var(--color-4-tarjetas);
+  background-color: var(--color-5-fondo);
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--color-1-acento);
   border-radius: 10px;
@@ -662,25 +732,32 @@ body {
 .animal-info-col {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 5px;
   min-width: 120px;
 }
 
 .animal-label-sm {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .animal-code {
-  font-size: 1.1rem;
-  color: var(--text-primary);
+  font-size: 1.5rem;
+  color: var(--text-secondary);
+}
+
+.born-date {
+  color: var(--text-secondary);
+  font-size: 1.5rem;
 }
 
 .animal-weight {
-  font-size: 1.05rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-1-acento);
+  color: var(--text-primary);
 }
 
 .badge-vaccine {
@@ -738,7 +815,7 @@ body {
   padding: 8px 12px;
   border-radius: 6px;
   border: 1px solid var(--border-color);
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .history-diff.gain {
