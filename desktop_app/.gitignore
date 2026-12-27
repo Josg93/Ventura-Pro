@@ -18,6 +18,9 @@ desktop_app/ganaderia.db
 # Environment variables
 .env
 
+# memory sesion
+.SESSION_MEMORY.md
+
 # OS Files
 .DS_Store
 Thumbs.db

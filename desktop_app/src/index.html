@@ -35,6 +35,20 @@
       <div class="sidebar-bottom-actions">
         <button
           class="sidebar-theme-btn"
+          onclick="handleBackup()"
+          title="Respaldar Base de Datos"
+        >
+          <span>Respaldar BD</span>
+        </button>
+        <button
+          class="sidebar-theme-btn"
+          onclick="handleExportCSVGlobal()"
+          title="Exportar Reporte CSV"
+        >
+          <span>Exportar CSV</span>
+        </button>
+        <button
+          class="sidebar-theme-btn"
           onclick="toggleTheme()"
           id="themeToggleBtn"
           title="Cambiar Tema"
@@ -139,7 +153,7 @@
       </div>
     </div>
 
-    <!-- Modal Animal (Crear) -->
+    <!-- Modal Animal (Crear con atributos avanzados) -->
     <div class="modal-overlay" id="animalModal" style="display: none">
       <div class="modal-card">
         <h3>Registrar Nuevo Animal</h3>
@@ -154,7 +168,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="animalWeightInput">Peso (kg)</label>
+            <label for="animalWeightInput">Peso Inicial (kg)</label>
             <input
               type="number"
               step="0.1"
@@ -167,6 +181,39 @@
             <label for="animalBornInput">Fecha de Nacimiento</label>
             <input type="date" id="animalBornInput" required />
           </div>
+          <div class="form-group">
+            <label for="animalBreedInput">Raza</label>
+            <input type="text" id="animalBreedInput" placeholder="Ej. Brahman, Holstein" />
+          </div>
+          <div class="form-group">
+            <label for="animalGenderInput">Sexo</label>
+            <select id="animalGenderInput">
+              <option value="Macho">Macho</option>
+              <option value="Hembra">Hembra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="animalCategoryInput">Categoria</label>
+            <select id="animalCategoryInput">
+              <option value="Ternero/a">Ternero/a</option>
+              <option value="Novilla">Novilla</option>
+              <option value="Toro">Toro</option>
+              <option value="Vaca Lechera">Vaca Lechera</option>
+              <option value="Engorde">Engorde</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="animalStatusInput">Estado</label>
+            <select id="animalStatusInput">
+              <option value="Activo">Activo</option>
+              <option value="Vendido">Vendido</option>
+              <option value="Fallecido">Fallecido</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="animalOriginInput">Procedencia / Origen</label>
+            <input type="text" id="animalOriginInput" placeholder="Ej. Nacido en finca, Compra externa" />
+          </div>
           <div class="modal-actions">
             <button
               type="button"
@@ -176,6 +223,26 @@
               Cancelar
             </button>
             <button type="submit" class="btn-primary">Guardar Animal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Traslado de Animal -->
+    <div class="modal-overlay" id="transferModal" style="display: none">
+      <div class="modal-card">
+        <h3>Trasladar Animal a Otra Finca</h3>
+        <form onsubmit="handleTransferSubmit(event)">
+          <input type="hidden" id="transferAnimalId" />
+          <div class="form-group">
+            <label for="transferFincaSelect">Seleccionar Finca Destino</label>
+            <select id="transferFincaSelect" required>
+              <!-- Dinamico -->
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" onclick="closeTransferModal()">Cancelar</button>
+            <button type="submit" class="btn-primary">Confirmar Traslado</button>
           </div>
         </form>
       </div>
@@ -289,6 +356,7 @@
         dynamicActions.innerHTML = `
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <button class="btn-secondary" onclick="showFincasView()">Volver a Fincas</button>
+            <button class="btn-secondary" onclick="exportCurrentFincaCSV()">Exportar CSV</button>
             <button class="btn-icon-action" onclick="openAnimalModal()" title="Registrar Animal">
               <img src="../assets/mas.svg" alt="Registrar Animal" />
             </button>
@@ -302,6 +370,53 @@
         `;
 
         await loadAnimals(fincaId);
+      }
+
+      function calculateAge(bornDateStr) {
+        if (!bornDateStr || bornDateStr === "No especificada") {
+          return "No especificada";
+        }
+        const parts = bornDateStr.split("-");
+        if (parts.length !== 3) {
+          return "No especificada";
+        }
+        const born = new Date(
+          parseInt(parts[0], 10),
+          parseInt(parts[1], 10) - 1,
+          parseInt(parts[2], 10)
+        );
+        if (isNaN(born.getTime())) {
+          return "No especificada";
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (born > today) {
+          return "0 dias";
+        }
+        let years = today.getFullYear() - born.getFullYear();
+        let lastAnniversary = new Date(
+          today.getFullYear(),
+          born.getMonth(),
+          born.getDate()
+        );
+        if (today < lastAnniversary) {
+          years -= 1;
+          lastAnniversary = new Date(
+            today.getFullYear() - 1,
+            born.getMonth(),
+            born.getDate()
+          );
+        }
+        const diffMs = today - lastAnniversary;
+        const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const yearLabel = years === 1 ? "año" : "años";
+        const dayLabel = days === 1 ? "dia" : "dias";
+        if (years > 0 && days > 0) {
+          return `${years} ${yearLabel} y ${days} ${dayLabel}`;
+        } else if (years > 0) {
+          return `${years} ${yearLabel}`;
+        }
+        return `${days} ${dayLabel}`;
       }
 
       async function loadAnimals(fincaId) {
@@ -318,26 +433,28 @@
           container.innerHTML = currentAnimals
             .map((animal) => {
               const isExpanded = expandedAnimals.has(animal.id);
+              const chronologicalHistory =
+                animal.history && animal.history.length > 0
+                  ? [...animal.history].reverse()
+                  : [];
+              const ageText = calculateAge(animal.born_date);
               return `
             <div class="animal-card ${isExpanded ? "expanded" : ""}" data-animal-id="${animal.id}" tabindex="0" onkeydown="handleAnimalKeydown(event, ${animal.id})">
               <div class="animal-summary-bar">
-                <div class="animal-info-col">
+                <div class="animal-info-col animal-info-left">
                   <span class="animal-label-sm">Codigo</span>
                   <span class="animal-code"><strong>${animal.code}</strong></span>
+                </div>
+                <div class="animal-info-col">
+                  <span class="animal-label-sm">Edad</span>
+                  <span class="animal-age">${ageText}</span>
                 </div>
                 <div class="animal-info-col">
                   <span class="animal-label-sm">Peso Actual</span>
                   <span class="animal-weight">${animal.weight} kg</span>
                 </div>
-                <div class="animal-info-col">
-                  <span class="animal-label-sm">Nacimiento</span>
-                  <span class="born-date">${animal.born_date}</span>
-                </div>
-                <div class="animal-info-col">
-                  <span class="animal-label-sm">Vacunado</span>
-                  <span class="badge-vaccine">${animal.vaccinated}</span>
-                </div>
                 <div class="animal-actions-col">
+                  <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openTransferModal(${animal.id})" title="Trasladar Finca">Trasladar</button>
                   <button class="btn-icon-secondary btn-deploy" onclick="toggleAnimalCard(${animal.id})" title="${isExpanded ? "Ocultar" : "Desplegar"}">
                     <img src="../assets/show.svg" alt="Desplegar" />
                   </button>
@@ -347,27 +464,34 @@
                 </div>
               </div>
 
-              <div class="animal-detail-panel" id="animal-detail-${animal.id}">
+              <div class="animal-detail-panel" id="animal-detail-${animal.id}" style="display: ${isExpanded ? "grid" : "none"}">
                 <div class="weight-history-section">
-                  <h4>Historial de Pesajes</h4>
-                  <div class="history-list scrollable-container">
-                    ${
-                      animal.history && animal.history.length > 0
-                        ? animal.history
-                            .map(
-                              (h) => `
-                      <div class="history-item">
-                        <span class="history-date">${h.recorded_date}</span>
-                        <span class="history-weight"><strong>${h.weight} kg</strong></span>
-                        <span class="history-diff ${h.diffType}">${h.diffText}</span>
-                      </div>
-                    `
-                            )
-                            .join("")
-                        : '<p style="color: var(--text-secondary); font-size: 0.85rem;">Sin registros de pesaje.</p>'
-                    }
+                  <div>
+                    <h4>Historial de Pesajes</h4>
+                    <div class="timeline-container">
+                      ${
+                        chronologicalHistory.length > 0
+                          ? chronologicalHistory
+                              .map(
+                                (h, idx) => `
+                        <div class="timeline-step">
+                          <span class="timeline-date">${h.recorded_date}</span>
+                          <span class="timeline-weight">${h.weight} kg</span>
+                          <span class="timeline-diff ${h.diffType}">${h.diffText}</span>
+                        </div>
+                        ${
+                          idx < chronologicalHistory.length - 1
+                            ? '<span class="timeline-arrow">&#8594;</span>'
+                            : ""
+                        }
+                      `
+                              )
+                              .join("")
+                          : '<p style="color: var(--text-secondary); font-size: 0.85rem;">Sin registros de pesaje.</p>'
+                      }
+                    </div>
                   </div>
-                  
+
                   <form class="add-weight-form" onsubmit="handleWeightSubmit(event, ${animal.id})">
                     <h5>Añadir Nuevo Pesaje</h5>
                     <div class="weight-form-inputs">
@@ -376,21 +500,69 @@
                       <button type="submit" class="btn-primary">Guardar</button>
                     </div>
                   </form>
+
+                  <div class="animal-data-section">
+                    <h4>Datos del animal</h4>
+                    <div class="animal-data-grid">
+                      <div class="data-card">
+                        <span class="animal-label-sm">Nacimiento</span>
+                        <span class="data-val">${animal.born_date}</span>
+                      </div>
+                      <div class="data-card">
+                        <span class="animal-label-sm">Raza</span>
+                        <span class="data-val">${animal.breed}</span>
+                      </div>
+                      <div class="data-card">
+                        <span class="animal-label-sm">Sexo</span>
+                        <span class="data-val data-val-accent">${animal.gender}</span>
+                      </div>
+                      <div class="data-card">
+                        <span class="animal-label-sm">Categoria</span>
+                        <span class="data-val data-val-accent">${animal.category}</span>
+                      </div>
+                      <div class="data-card data-card-full">
+                        <span class="animal-label-sm">Origen / Procedencia</span>
+                        <span class="data-val">${animal.origin}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="animal-stats-section">
-                  <h4>Estadísticas de Evolución</h4>
-                  <div class="stat-box">
-                    <span class="stat-label">Peso Promedio Ganado</span>
-                    <div class="stat-value highlight">${animal.stats.avgGain}</div>
+                  <h4>Estadisticas y Sanidad</h4>
+                  <div class="stat-box stat-box-lg">
+                    <span class="stat-label">Estado Actual</span>
+                    <div class="stat-box-status-wrap">
+                      <span class="status-badge">${String(animal.status || "Activo").toUpperCase()}</span>
+                    </div>
                   </div>
-                  <div class="stat-box">
+                  <div class="stat-box stat-box-lg">
+                    <span class="stat-label">Ganancia Diaria Prom.</span>
+                    <div class="stat-box-value-lg">${animal.stats.avgDailyGain}</div>
+                  </div>
+                  <div class="stat-box stat-box-lg">
                     <span class="stat-label">Peso Total Ganado</span>
-                    <div class="stat-value highlight">${animal.stats.totalGain}</div>
+                    <div class="stat-box-value-lg">${animal.stats.totalGain}</div>
                   </div>
-                  <div class="stat-box">
-                    <span class="stat-label">Ganancia Diaria Promedio</span>
-                    <div class="stat-value ${animal.history.diffType}">${animal.stats.avgDailyGain}</div>
+                  <div class="medical-section-box">
+                    <span class="stat-label">Registros Medicos / Vacunas</span>
+                    <div class="medical-records-list">
+                      ${
+                        animal.medicalRecords && animal.medicalRecords.length > 0
+                          ? animal.medicalRecords
+                              .map(
+                                (m) =>
+                                  `<div class="medical-record-item">${m.date}: <strong>${m.event_type}</strong>${m.description ? " - " + m.description : ""}</div>`
+                              )
+                              .join("")
+                          : '<span style="color: var(--text-secondary);">Sin registros medicos.</span>'
+                      }
+                    </div>
+                    <form class="medical-form" onsubmit="handleMedicalSubmit(event, ${animal.id})">
+                      <input type="text" id="med-type-${animal.id}" placeholder="Tipo (Vacuna / Tratamiento)" required>
+                      <input type="text" id="med-desc-${animal.id}" placeholder="Descripcion">
+                      <button type="submit" class="btn-secondary">Añadir Registro Medico</button>
+                    </form>
                   </div>
                 </div>
               </div>
@@ -420,11 +592,6 @@
           if (panelEl) {
             panelEl.style.display = isNowExpanded ? "grid" : "none";
           }
-          const btn = cardEl.querySelector(".btn-deploy");
-          if (btn) {
-            btn.innerHTML = `<img src="../assets/show.svg" alt="Desplegar" />`;
-            btn.title = isNowExpanded ? "Ocultar" : "Desplegar";
-          }
         } else {
           loadAnimals(activeFincaId);
         }
@@ -447,6 +614,87 @@
           await loadFincas();
         } catch (err) {
           console.error("Error al añadir registro de peso:", err);
+        }
+      }
+
+      async function handleMedicalSubmit(event, animalId) {
+        event.preventDefault();
+        const typeInput = document.getElementById(`med-type-${animalId}`);
+        const descInput = document.getElementById(`med-desc-${animalId}`);
+        try {
+          await window.electronAPI.addMedicalRecord({
+            animal_id: animalId,
+            event_type: typeInput.value,
+            description: descInput.value,
+            date: new Date().toISOString().split("T")[0]
+          });
+          await loadAnimals(activeFincaId);
+        } catch (err) {
+          console.error("Error al añadir registro medico:", err);
+        }
+      }
+
+      function openTransferModal(animalId) {
+        document.getElementById("transferAnimalId").value = animalId;
+        const select = document.getElementById("transferFincaSelect");
+        select.innerHTML = currentFincas
+          .filter(f => f.id !== activeFincaId)
+          .map(f => `<option value="${f.id}">${f.name}</option>`)
+          .join("");
+        
+        if (select.options.length === 0) {
+          alert("No hay otras fincas disponibles para realizar el traslado.");
+          return;
+        }
+        document.getElementById("transferModal").style.display = "flex";
+      }
+
+      function closeTransferModal() {
+        document.getElementById("transferModal").style.display = "none";
+      }
+
+      async function handleTransferSubmit(event) {
+        event.preventDefault();
+        const animalId = parseInt(document.getElementById("transferAnimalId").value);
+        const newPropertyId = parseInt(document.getElementById("transferFincaSelect").value);
+
+        try {
+          await window.electronAPI.transferAnimal({
+            animal_id: animalId,
+            new_property_id: newPropertyId
+          });
+          closeTransferModal();
+          await loadAnimals(activeFincaId);
+          await loadFincas();
+        } catch (err) {
+          console.error("Error al trasladar animal:", err);
+        }
+      }
+
+      async function handleBackup() {
+        try {
+          const res = await window.electronAPI.backupDatabase();
+          if (res && res.success) {
+            alert("Copia de seguridad guardada exitosamente.");
+          }
+        } catch (err) {
+          console.error("Error al respaldar base de datos:", err);
+        }
+      }
+
+      async function handleExportCSVGlobal() {
+        try {
+          await window.electronAPI.exportCSV(null);
+        } catch (err) {
+          console.error("Error al exportar CSV:", err);
+        }
+      }
+
+      async function exportCurrentFincaCSV() {
+        try {
+          await window.electronAPI.exportCSV(activeFincaId);
+        } catch (err) {
+          console.error("Error al exportar CSV de finca:", err);
         }
       }
 
@@ -514,13 +762,11 @@
           }
           closeFincaModal();
           if (activeFincaId) {
-            // Update header info if editing current
             await loadFincas();
             const updated = currentFincas.find((f) => f.id === activeFincaId);
             if (updated) {
-              document.getElementById("detailFincaName").innerText =
-                updated.name;
-              document.getElementById("detailFincaLocation").innerText =
+              document.getElementById("mainTitle").innerText = updated.name;
+              document.getElementById("mainSubtitle").innerText =
                 updated.location || "Ubicacion no especificada";
             }
           } else {
@@ -550,6 +796,8 @@
         document.getElementById("animalCodeInput").value = "";
         document.getElementById("animalWeightInput").value = "";
         document.getElementById("animalBornInput").value = "";
+        document.getElementById("animalBreedInput").value = "";
+        document.getElementById("animalOriginInput").value = "";
         document.getElementById("animalModal").style.display = "flex";
       }
 
@@ -564,6 +812,11 @@
           document.getElementById("animalWeightInput").value
         );
         const born_date = document.getElementById("animalBornInput").value;
+        const breed = document.getElementById("animalBreedInput").value;
+        const gender = document.getElementById("animalGenderInput").value;
+        const category = document.getElementById("animalCategoryInput").value;
+        const status = document.getElementById("animalStatusInput").value;
+        const origin = document.getElementById("animalOriginInput").value;
 
         try {
           await window.electronAPI.createAnimal({
@@ -571,10 +824,15 @@
             code,
             weight,
             born_date,
+            breed,
+            gender,
+            category,
+            status,
+            origin
           });
           closeAnimalModal();
           loadAnimals(activeFincaId);
-          loadFincas(); // Refresh stats
+          loadFincas();
         } catch (err) {
           console.error("Error al registrar animal:", err);
         }

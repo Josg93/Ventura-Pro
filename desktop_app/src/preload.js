@@ -10,5 +10,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAnimals: (propertyId) => ipcRenderer.invoke('get-animals', propertyId),
   createAnimal: (data) => ipcRenderer.invoke('create-animal', data),
   deleteAnimal: (id) => ipcRenderer.invoke('delete-animal', id),
-  addWeightRecord: (data) => ipcRenderer.invoke('add-weight', data)
+  addWeightRecord: (data) => ipcRenderer.invoke('add-weight', data),
+  transferAnimal: (data) => ipcRenderer.invoke('transfer-animal', data),
+  addMedicalRecord: (data) => ipcRenderer.invoke('add-medical-record', data),
+  backupDatabase: () => ipcRenderer.invoke('backup-database'),
+  exportCSV: (propertyId) => ipcRenderer.invoke('export-csv', propertyId)
 });

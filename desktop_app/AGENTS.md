@@ -1,7 +1,7 @@
 # AGENTS.md
 - **What to do in every prompt**
     Read de skills docs in the skills directory, and read constitution and tasks in the folder spec, they specify how to build our entire app. 
-    use the skills like inpeccable to improve the design UI/UX aspect of the app. 
+    Use the agentic workflow and subagents orquestation to delegate task to every subagent when it is neccesary. 
 - **Stack:** Electron, Electron Forge, Node.js, `better-sqlite3`.
 - **Entrypoints:**
   - Main process: `src/index.js`

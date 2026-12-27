@@ -1,5 +1,6 @@
 const Database = require("better-sqlite3");
 const path = require("node:path");
+const fs = require("node:fs");
 
 const dbPath = path.join(__dirname, "..", "ganaderia.db");
 const db = new Database(dbPath);
@@ -14,7 +15,35 @@ db.exec(`
     PRIMARY KEY("id" AUTOINCREMENT),
     FOREIGN KEY("animal_id") REFERENCES "Animal"("id") ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS "MedicalRecord" (
+    "id" INTEGER NOT NULL UNIQUE,
+    "animal_id" INTEGER NOT NULL,
+    "event_type" TEXT NOT NULL,
+    "description" TEXT,
+    "date" TEXT NOT NULL,
+    "next_due_date" TEXT,
+    PRIMARY KEY("id" AUTOINCREMENT),
+    FOREIGN KEY("animal_id") REFERENCES "Animal"("id") ON DELETE CASCADE
+  );
 `);
+
+// Ensure new columns exist on Animal
+const animalColumns = [
+  { name: 'breed', type: 'TEXT' },
+  { name: 'gender', type: 'TEXT' },
+  { name: 'category', type: 'TEXT' },
+  { name: 'status', type: 'TEXT DEFAULT "Activo"' },
+  { name: 'origin', type: 'TEXT' }
+];
+
+for (const col of animalColumns) {
+  try {
+    db.exec(`ALTER TABLE Animal ADD COLUMN ${col.name} ${col.type}`);
+  } catch (e) {
+    // Column already exists
+  }
+}
 
 // Backfill WeightHistory for existing animals that don't have records yet
 const existingAnimals = db
@@ -90,7 +119,7 @@ function deleteFinca(id) {
 
 function getAnimalsByProperty(propertyId) {
   const stmt = db.prepare(
-    'SELECT id, "code ", weight, born_date, property_id FROM Animal WHERE property_id = ?'
+    'SELECT id, "code ", weight, born_date, property_id, breed, gender, category, status, origin FROM Animal WHERE property_id = ?'
   );
   const animals = stmt.all(propertyId);
 
@@ -100,12 +129,23 @@ function getAnimalsByProperty(propertyId) {
     const weight = a.weight || 0;
     const born_date = a.born_date || "No especificada";
     const propId = a.property_id;
+    const breed = a.breed || "No especificada";
+    const gender = a.gender || "No especificado";
+    const category = a.category || "General";
+    const status = a.status || "Activo";
+    const origin = a.origin || "No especificado";
 
     // Get weight history
     const historyStmt = db.prepare(
       "SELECT id, weight, recorded_date FROM WeightHistory WHERE animal_id = ? ORDER BY recorded_date ASC, id ASC"
     );
     const history = historyStmt.all(animalId);
+
+    // Get medical records
+    const medicalStmt = db.prepare(
+      "SELECT * FROM MedicalRecord WHERE animal_id = ? ORDER BY date DESC"
+    );
+    const medicalRecords = medicalStmt.all(animalId);
 
     // Calculate statistics
     let totalGain = 0;
@@ -123,7 +163,7 @@ function getAnimalsByProperty(propertyId) {
         for (let i = 1; i < history.length; i++) {
           diffs.push(history[i].weight - history[i - 1].weight);
         }
-        const sumDiffs = diffs.reduce((a, b) => a + b, 0);
+        const sumDiffs = diffs.reduce((x, y) => x + y, 0);
         avgGain = Math.round((sumDiffs / diffs.length) * 10) / 10;
 
         const firstDate = new Date(history[0].recorded_date);
@@ -136,7 +176,6 @@ function getAnimalsByProperty(propertyId) {
         avgDailyGain = `${daily >= 0 ? "+" : ""}${daily.toFixed(2)} kg`;
       }
 
-      // Map history with diffs
       for (let i = 0; i < history.length; i++) {
         const curr = history[i];
         let diffText = "Inicial";
@@ -148,10 +187,10 @@ function getAnimalsByProperty(propertyId) {
             diffText = `+${diff} kg`;
             diffType = "gain";
           } else if (diff < 0) {
-            diffText = `${diff} kg `;
+            diffText = `${diff} kg`;
             diffType = "loss";
           } else {
-            diffText = "0 kg ";
+            diffText = "0 kg";
             diffType = "neutral";
           }
         }
@@ -169,8 +208,14 @@ function getAnimalsByProperty(propertyId) {
       weight,
       born_date,
       property_id: propId,
-      vaccinated: "Si",
-      history: formattedHistory.reverse(), // most recent first for display
+      breed,
+      gender,
+      category,
+      status,
+      origin,
+      vaccinated: medicalRecords.length > 0 ? "Si" : "Pendiente",
+      history: formattedHistory.reverse(),
+      medicalRecords,
       stats: {
         totalGain: `${totalGain >= 0 ? "+" : ""}${totalGain} kg`,
         avgGain: `${avgGain >= 0 ? "+" : ""}${avgGain} kg`,
@@ -180,33 +225,36 @@ function getAnimalsByProperty(propertyId) {
   });
 }
 
-function createAnimal(property_id, code, weight, born_date) {
+function createAnimal(property_id, code, weight, born_date, breed, gender, category, status, origin) {
   const maxId =
     db.prepare("SELECT MAX(id) as maxId FROM Animal").get().maxId || 0;
   const newId = maxId + 1;
   const insertAnimal = db.prepare(
-    'INSERT INTO Animal (id, "code ", weight, born_date, property_id) VALUES (?, ?, ?, ?, ?)'
+    'INSERT INTO Animal (id, "code ", weight, born_date, property_id, breed, gender, category, status, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   );
-  const result = insertAnimal.run(
+  insertAnimal.run(
     newId,
     code,
     weight || 0,
     born_date || "",
-    property_id
+    property_id,
+    breed || "",
+    gender || "",
+    category || "",
+    status || "Activo",
+    origin || ""
   );
-  const animalId = newId;
 
-  // Insert initial weight record
   const insertHistory = db.prepare(
     "INSERT INTO WeightHistory (animal_id, weight, recorded_date) VALUES (?, ?, ?)"
   );
   insertHistory.run(
-    animalId,
+    newId,
     weight || 0,
     born_date || new Date().toISOString().split("T")[0]
   );
 
-  return { id: animalId, code, weight, born_date, property_id };
+  return { id: newId, code, weight, born_date, property_id, breed, gender, category, status, origin };
 }
 
 function addWeightRecord(animal_id, weight, recorded_date) {
@@ -216,7 +264,6 @@ function addWeightRecord(animal_id, weight, recorded_date) {
   );
   insertStmt.run(animal_id, weight, dateStr);
 
-  // Update current weight in Animal table
   const updateStmt = db.prepare("UPDATE Animal SET weight = ? WHERE id = ?");
   updateStmt.run(weight, animal_id);
 
@@ -229,9 +276,55 @@ function deleteAnimal(id) {
   );
   deleteHistory.run(id);
 
+  const deleteMedical = db.prepare(
+    "DELETE FROM MedicalRecord WHERE animal_id = ?"
+  );
+  deleteMedical.run(id);
+
   const stmt = db.prepare("DELETE FROM Animal WHERE id = ?");
   stmt.run(id);
   return { success: true, id };
+}
+
+function transferAnimal(animal_id, new_property_id) {
+  const stmt = db.prepare("UPDATE Animal SET property_id = ? WHERE id = ?");
+  stmt.run(new_property_id, animal_id);
+  return { success: true, animal_id, new_property_id };
+}
+
+function addMedicalRecord(animal_id, event_type, description, date, next_due_date) {
+  const dateStr = date || new Date().toISOString().split("T")[0];
+  const stmt = db.prepare(
+    "INSERT INTO MedicalRecord (animal_id, event_type, description, date, next_due_date) VALUES (?, ?, ?, ?, ?)"
+  );
+  const result = stmt.run(animal_id, event_type || "Vacuna", description || "", dateStr, next_due_date || null);
+  return { id: result.lastInsertRowid, animal_id, event_type, description, date: dateStr, next_due_date };
+}
+
+function backupDatabase(destPath) {
+  fs.copyFileSync(dbPath, destPath);
+  return { success: true, path: destPath };
+}
+
+function exportCSVData(propertyId) {
+  let query = `
+    SELECT a.id, a."code ", a.weight, a.born_date, a.breed, a.gender, a.category, a.status, a.origin, p.name as finca_name 
+    FROM Animal a 
+    LEFT JOIN Property p ON a.property_id = p.id
+  `;
+  let params = [];
+  if (propertyId) {
+    query += " WHERE a.property_id = ?";
+    params.push(propertyId);
+  }
+  const animals = db.prepare(query).all(params);
+
+  let csv = "ID,Codigo,Peso(kg),Nacimiento,Raza,Sexo,Categoria,Estado,Origen,Finca\n";
+  for (const a of animals) {
+    const code = a["code "] || "";
+    csv += `"${a.id}","${code}","${a.weight}","${a.born_date || ""}","${a.breed || ""}","${a.gender || ""}","${a.category || ""}","${a.status || "Activo"}","${a.origin || ""}","${a.finca_name || ""}"\n`;
+  }
+  return csv;
 }
 
 module.exports = {
@@ -243,4 +336,8 @@ module.exports = {
   createAnimal,
   addWeightRecord,
   deleteAnimal,
+  transferAnimal,
+  addMedicalRecord,
+  backupDatabase,
+  exportCSVData,
 };

@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
 
 // Disable hardware acceleration to prevent EGL/OpenGL ES backend initialization errors on Linux environments
 app.disableHardwareAcceleration();
@@ -12,7 +13,11 @@ const {
   getAnimalsByProperty, 
   createAnimal, 
   deleteAnimal,
-  addWeightRecord
+  addWeightRecord,
+  transferAnimal,
+  addMedicalRecord,
+  backupDatabase,
+  exportCSVData
 } = require('./database');
 
 if (require('electron-squirrel-startup')) {
@@ -82,9 +87,9 @@ app.whenReady().then(() => {
     }
   });
 
-  ipcMain.handle('create-animal', (_, { property_id, code, weight, born_date }) => {
+  ipcMain.handle('create-animal', (_, { property_id, code, weight, born_date, breed, gender, category, status, origin }) => {
     try {
-      return createAnimal(property_id, code, weight, born_date);
+      return createAnimal(property_id, code, weight, born_date, breed, gender, category, status, origin);
     } catch (error) {
       console.error('Error creating animal:', error);
       throw error;
@@ -105,6 +110,62 @@ app.whenReady().then(() => {
       return addWeightRecord(animal_id, weight, recorded_date);
     } catch (error) {
       console.error('Error adding weight record:', error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle('transfer-animal', (_, { animal_id, new_property_id }) => {
+    try {
+      return transferAnimal(animal_id, new_property_id);
+    } catch (error) {
+      console.error('Error transferring animal:', error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle('add-medical-record', (_, { animal_id, event_type, description, date, next_due_date }) => {
+    try {
+      return addMedicalRecord(animal_id, event_type, description, date, next_due_date);
+    } catch (error) {
+      console.error('Error adding medical record:', error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle('backup-database', async () => {
+    try {
+      const mainWindow = BrowserWindow.getFocusedWindow();
+      const { filePath } = await dialog.showSaveDialog(mainWindow, {
+        title: 'Guardar Copia de Seguridad',
+        defaultPath: 'ganaderia_backup.db',
+        filters: [{ name: 'Database Files', extensions: ['db'] }]
+      });
+      if (filePath) {
+        return backupDatabase(filePath);
+      }
+      return { success: false };
+    } catch (error) {
+      console.error('Error backing up database:', error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle('export-csv', async (_, propertyId) => {
+    try {
+      const mainWindow = BrowserWindow.getFocusedWindow();
+      const { filePath } = await dialog.showSaveDialog(mainWindow, {
+        title: 'Exportar Datos a CSV',
+        defaultPath: 'ganado_reporte.csv',
+        filters: [{ name: 'CSV Files', extensions: ['csv'] }]
+      });
+      if (filePath) {
+        const csvContent = exportCSVData(propertyId);
+        fs.writeFileSync(filePath, csvContent, 'utf8');
+        return { success: true, filePath };
+      }
+      return { success: false };
+    } catch (error) {
+      console.error('Error exporting CSV:', error);
       throw error;
     }
   });
