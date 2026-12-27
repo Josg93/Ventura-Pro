@@ -400,9 +400,7 @@ body {
 }
 
 .scrollable-container {
-  max-height: calc(100vh - 180px);
-  overflow-y: auto;
-  padding-right: 8px;
+  width: 100%;
 }
 
 .section-intro {
@@ -423,8 +421,9 @@ body {
 
 .fincas-grid {
   display: grid;
-  flex-direction: column; /* Usa 'row' si los elementos van uno al lado del otro */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
+  padding-bottom: 40px;
 }
 
 /* Animacion en Cascada para Tarjetas */
@@ -724,6 +723,7 @@ body {
   outline: none;
   min-height: auto;
   height: auto;
+  min-width: 0;
 }
 
 [data-theme="light"] .animal-card {
@@ -753,11 +753,12 @@ body {
 
 .animal-summary-bar {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 1fr auto;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
   align-items: center;
   padding: 18px 24px;
   background-color: rgba(22, 54, 22, 0.2);
-  gap: 20px;
+  gap: 16px;
+  min-width: 0;
 }
 
 .animal-info-col {
@@ -765,7 +766,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 110px;
+  min-width: 0;
 }
 
 .animal-info-col.animal-info-left {
