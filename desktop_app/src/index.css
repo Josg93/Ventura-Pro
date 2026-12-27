@@ -420,7 +420,7 @@ body {
 }
 
 .fincas-grid {
-  display: grid;
+  display: column;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
   padding-bottom: 40px;
@@ -723,7 +723,6 @@ body {
   outline: none;
   min-height: auto;
   height: auto;
-  min-width: 0;
 }
 
 [data-theme="light"] .animal-card {
@@ -753,12 +752,11 @@ body {
 
 .animal-summary-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+  grid-template-columns: 1fr 1.2fr 1fr auto;
   align-items: center;
   padding: 18px 24px;
   background-color: rgba(22, 54, 22, 0.2);
-  gap: 16px;
-  min-width: 0;
+  gap: 20px;
 }
 
 .animal-info-col {
@@ -766,7 +764,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 0;
+  min-width: 110px;
 }
 
 .animal-info-col.animal-info-left {
